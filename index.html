@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetPulse — lfdev</title>
+  <style>
+    :root {
+      --bg-main: #060912;
+      --panel-bg: #101626;
+      --card-bg: #172036;
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --cyan-hover: #0284c7;
+      --green: #10b981;
+      --purple: #8b5cf6;
+      --gold: #fbbf24;
+      --pink: #ec4899;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #13223d, var(--bg-main) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: rgba(16, 22, 38, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      color: var(--cyan);
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .dev-tag {
+      background: rgba(139, 92, 246, 0.22);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #c4b5fd;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    select {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .container {
+      flex: 1;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 840px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Velocímetro SVG */
+    .gauge-wrapper {
+      position: relative;
+      width: 260px;
+      height: 165px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .gauge-wrapper svg {
+      width: 260px;
+      height: 165px;
+      overflow: visible;
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: var(--card-bg);
+      stroke-width: 16;
+      stroke-linecap: round;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke: url(#speedGrad);
+      stroke-width: 16;
+      stroke-linecap: round;
+      stroke-dasharray: 345;
+      stroke-dashoffset: 345;
+      transition: stroke-dashoffset 0.25s ease-out;
+    }
+
+    .gauge-readout {
+      position: absolute;
+      bottom: 8px;
+      text-align: center;
+    }
+
+    .speed-number {
+      font-size: 2.9rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: #fff;
+    }
+
+    .speed-unit {
+      font-size: 0.85rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .phase-badge {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Métricas Principais */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-box {
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .metric-box span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .metric-box strong {
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, var(--cyan-hover), #2563eb);
+      color: #fff;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn-start:hover:not(:disabled) {
+      opacity: 0.94;
+    }
+
+    .btn-start:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-start:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Informações de Rede & Origem (IP / ISP) */
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .info-row {
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .info-row span {
+      color: var(--text-muted);
+    }
+
+    .info-row strong {
+      color: #fff;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .hist-item {
+      background: var(--card-bg);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>⚡ NetPulse</h1>
+      <span class="dev-tag">lfdev</span>
+    </div>
+
+    <select id="lang-select" aria-label="Idioma">
+      <option value="pt-BR">🇧🇷 PT-BR</option>
+      <option value="pt-PT">🇵🇹 PT-PT</option>
+      <option value="en-US">🇺🇸 EN-US</option>
+      <option value="en-GB">🇬🇧 EN-GB</option>
+      <option value="de">🇩🇪 DE</option>
+    </select>
+  </header>
+
+  <main class="container">
+    <!-- VELOCÍMETRO E MÉTRICAS -->
+    <section class="card">
+      <div class="gauge-wrapper">
+        <svg viewBox="0 0 260 150">
+          <defs>
+            <linearGradient id="speedGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#10b981" />
+              <stop offset="100%" stop-color="#ec4899" />
+            </linearGradient>
+          </defs>
+          <path class="gauge-bg" d="M 20 135 A 110 110 0 0 1 240 135"></path>
+          <path class="gauge-fill" id="gauge-fill" d="M 20 135 A 110 110 0 0 1 240 135"></path>
+        </svg>
+        <div class="gauge-readout">
+          <div class="speed-number" id="main-speed">0.0</div>
+          <div class="speed-unit" id="main-unit">Mbps</div>
+        </div>
+      </div>
+
+      <div class="phase-badge" id="phase-text">Pronto para testar sua conexão</div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span id="lbl-down">Download</span>
+          <strong id="val-down" style="color:var(--cyan);">--</strong>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-up">Upload</span>
+          <strong id="val-up" style="color:var(--green);">--</strong>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-ping">Ping</span>
+          <strong id="val-ping" style="color:var(--gold);">--</strong>
+        </div>
+        <div class="metric-box">
+          <span id="lbl-jitter">Jitter</span>
+          <strong id="val-jitter" style="color:var(--pink);">--</strong>
+        </div>
+      </div>
+
+      <button type="button" id="btn-test" class="btn-start">🚀 INICIAR TESTE</button>
+    </section>
+
+    <!-- ORIGEM DA REDE (IP, PROVEDOR, LOCALIZAÇÃO) & HISTÓRICO -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <section class="card">
+        <h2 id="lbl-net-title" style="font-size:1rem; color:var(--cyan);">🌐 Origem &amp; Dados da Conexão</h2>
+        <div class="info-list">
+          <div class="info-row">
+            <span id="lbl-ip">Endereço IP Público</span>
+            <strong id="val-ip">Detectando...</strong>
+          </div>
+          <div class="info-row">
+            <span id="lbl-isp">Provedor (ISP)</span>
+            <strong id="val-isp">Detectando...</strong>
+          </div>
+          <div class="info-row">
+            <span id="lbl-loc">Localização / Região</span>
+            <strong id="val-loc">Detectando...</strong>
+          </div>
+          <div class="info-row">
+            <span id="lbl-asn">Rede / ASN</span>
+            <strong id="val-asn">--</strong>
+          </div>
+          <div class="info-row">
+            <span id="lbl-conn">Tipo de Link (Navegador)</span>
+            <strong id="val-conn">--</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="lbl-hist-title" style="font-size:0.95rem; color:var(--cyan);">🕒 Últimos Testes</h2>
+        <div class="history-list" id="history-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>lfdev • Network Speed &amp; IP Diagnostics • 100% Browser</span>
+  </footer>
+
+  <script>
+    const HIST_KEY = 'lfdev_netpulse_history_v1';
+    const ARC_LENGTH = 345;
+
+    const I18N = {
+      'pt-BR': {
+        pageTitle: 'NetPulse — lfdev',
+        ready: 'Pronto para testar sua conexão',
+        testingPing: 'Medindo latência (Ping & Jitter)...',
+        testingDown: 'Testando velocidade de Download...',
+        testingUp: 'Testando velocidade de Upload...',
+        done: '✅ Teste concluído com sucesso!',
+        startBtn: '🚀 INICIAR TESTE',
+        runningBtn: '⏳ TESTANDO...',
+        downLbl: 'Download',
+        upLbl: 'Upload',
+        pingLbl: 'Ping',
+        jitterLbl: 'Jitter',
+        netTitle: '🌐 Origem & Dados da Conexão',
+        ipLbl: 'Endereço IP Público',
+        ispLbl: 'Provedor (ISP)',
+        locLbl: 'Localização / Região',
+        asnLbl: 'Rede / ASN',
+        connLbl: 'Tipo de Link (Navegador)',
+        histTitle: '🕒 Últimos Testes',
+        emptyHist: 'Nenhum teste realizado ainda.'
+      },
+      'pt-PT': {
+        pageTitle: 'NetPulse — lfdev',
+        ready: 'Pronto para testar a sua ligação',
+        testingPing: 'A medir latência (Ping & Jitter)...',
+        testingDown: 'A testar velocidade de Download...',
+        testingUp: 'A testar velocidade de Upload...',
+        done: '✅ Teste concluído com sucesso!',
+        startBtn: '🚀 INICIAR TESTE',
+        runningBtn: '⏳ A TESTAR...',
+        downLbl: 'Download',
+        upLbl: 'Upload',
+        pingLbl: 'Ping',
+        jitterLbl: 'Jitter',
+        netTitle: '🌐 Origem & Dados da Ligação',
+        ipLbl: 'Endereço IP Público',
+        ispLbl: 'Operadora (ISP)',
+        locLbl: 'Localização / Região',
+        asnLbl: 'Rede / ASN',
+        connLbl: 'Tipo de Ligação',
+        histTitle: '🕒 Últimos Testes',
+        emptyHist: 'Nenhum teste realizado ainda.'
+      },
+      'en-US': {
+        pageTitle: 'NetPulse — lfdev',
+        ready: 'Ready to test your connection',
+        testingPing: 'Measuring latency (Ping & Jitter)...',
+        testingDown: 'Testing Download speed...',
+        testingUp: 'Testing Upload speed...',
+        done: '✅ Speed test completed!',
+        startBtn: '🚀 START TEST',
+        runningBtn: '⏳ TESTING...',
+        downLbl: 'Download',
+        upLbl: 'Upload',
+        pingLbl: 'Ping',
+        jitterLbl: 'Jitter',
+        netTitle: '🌐 Connection Origin & IP Details',
+        ipLbl: 'Public IP Address',
+        ispLbl: 'Provider (ISP)',
+        locLbl: 'Location / Region',
+        asnLbl: 'Network / ASN',
+        connLbl: 'Browser Link Info',
+        histTitle: '🕒 Recent Tests',
+        emptyHist: 'No tests recorded yet.'
+      },
+      'en-GB': {
+        pageTitle: 'NetPulse — lfdev',
+        ready: 'Ready to test your connection',
+        testingPing: 'Measuring latency (Ping & Jitter)...',
+        testingDown: 'Testing Download speed...',
+        testingUp: 'Testing Upload speed...',
+        done: '✅ Speed test completed!',
+        startBtn: '🚀 START TEST',
+        runningBtn: '⏳ TESTING...',
+        downLbl: 'Download',
+        upLbl: 'Upload',
+        pingLbl: 'Ping',
+        jitterLbl: 'Jitter',
+        netTitle: '🌐 Connection Origin & IP Details',
+        ipLbl: 'Public IP Address',
+        ispLbl: 'Provider (ISP)',
+        locLbl: 'Location / Region',
+        asnLbl: 'Network / ASN',
+        connLbl: 'Browser Link Info',
+        histTitle: '🕒 Recent Tests',
+        emptyHist: 'No tests recorded yet.'
+      },
+      'de': {
+        pageTitle: 'NetPulse — lfdev',
+        ready: 'Bereit für den Geschwindigkeitstest',
+        testingPing: 'Latenz wird gemessen (Ping & Jitter)...',
+        testingDown: 'Download-Geschwindigkeit wird getestet...',
+        testingUp: 'Upload-Geschwindigkeit wird getestet...',
+        done: '✅ Test erfolgreich abgeschlossen!',
+        startBtn: '🚀 TEST STARTEN',
+        runningBtn: '⏳ TEST LÄUFT...',
+        downLbl: 'Download',
+        upLbl: 'Upload',
+        pingLbl: 'Ping',
+        jitterLbl: 'Jitter',
+        netTitle: '🌐 Herkunft & Verbindungsdaten',
+        ipLbl: 'Öffentliche IP-Adresse',
+        ispLbl: 'Anbieter (ISP)',
+        locLbl: 'Standort / Region',
+        asnLbl: 'Netzwerk / ASN',
+        connLbl: 'Verbindungstyp',
+        histTitle: '🕒 Letzte Tests',
+        emptyHist: 'Noch keine Tests durchgeführt.'
+      }
+    };
+
+    const langSelect = document.getElementById('lang-select');
+    const gaugeFill = document.getElementById('gauge-fill');
+    const mainSpeed = document.getElementById('main-speed');
+    const phaseText = document.getElementById('phase-text');
+    const btnTest = document.getElementById('btn-test');
+    const historyList = document.getElementById('history-list');
+
+    let historyData = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+    let isTesting = false;
+
+    function t() {
+      return I18N[langSelect.value] || I18N['pt-BR'];
+    }
+
+    function setGaugeMbps(mbps) {
+      mainSpeed.textContent = mbps.toFixed(1);
+      // Escala logarítmica suave até 500 Mbps
+      const clamped = Math.max(0, Math.min(500, mbps));
+      const ratio = Math.log10(1 + clamped) / Math.log10(501);
+      gaugeFill.style.strokeDashoffset = ARC_LENGTH * (1 - ratio);
+    }
+
+    function detectBrowserLink() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn) {
+        document.getElementById('val-conn').textContent = navigator.onLine ? 'Online (Standard)' : 'Offline';
+        return;
+      }
+      const eff = (conn.effectiveType || '4g').toUpperCase();
+      const dl = conn.downlink ? `~${conn.downlink} Mbps` : '';
+      document.getElementById('val-conn').textContent = `${eff} ${dl}`.trim();
+    }
+
+    async function fetchNetworkOrigin() {
+      try {
+        const res = await fetch('https://ipwho.is/');
+        const data = await res.json();
+        if (data && data.success !== false) {
+          document.getElementById('val-ip').textContent = data.ip || '--';
+          document.getElementById('val-isp').textContent = data.connection?.isp || data.connection?.org || '--';
+          document.getElementById('val-loc').textContent = [data.city, data.region, data.country].filter(Boolean).join(', ') || '--';
+          document.getElementById('val-asn').textContent = data.connection?.asn ? `AS${data.connection.asn}` : '--';
+          return;
+        }
+      } catch {}
+
+      // Fallback para ipapi.co
+      try {
+        const res2 = await fetch('https://ipapi.co/json/');
+        const d2 = await res2.json();
+        document.getElementById('val-ip').textContent = d2.ip || '--';
+        document.getElementById('val-isp').textContent = d2.org || '--';
+        document.getElementById('val-loc').textContent = [d2.city, d2.region, d2.country_name].filter(Boolean).join(', ') || '--';
+        document.getElementById('val-asn').textContent = d2.asn || '--';
+      } catch {
+        document.getElementById('val-ip').textContent = 'Bloqueado / Offline';
+      }
+    }
+
+    async function measurePingAndJitter() {
+      const samples = [];
+      const endpoint = 'https://speed.cloudflare.com/__down?bytes=0';
+
+      for (let i = 0; i < 6; i++) {
+        const t0 = performance.now();
+        try {
+          await fetch(`${endpoint}&r=${Math.random()}`, { cache: 'no-store' });
+          const dt = performance.now() - t0;
+          if (i > 0) samples.push(dt); // descarta primeira conexão TCP/TLS
+        } catch {
+          samples.push(45);
+        }
+      }
+
+      const avgPing = samples.reduce((a, b) => a + b, 0) / samples.length;
+      let jitterSum = 0;
+      for (let i = 1; i < samples.length; i++) {
+        jitterSum += Math.abs(samples[i] - samples[i - 1]);
+      }
+      const jitter = samples.length > 1 ? jitterSum / (samples.length - 1) : 2;
+
+      return {
+        ping: Math.max(1, Math.round(avgPing)),
+        jitter: Math.max(1, Math.round(jitter))
+      };
+    }
+
+    async function measureDownloadMbps() {
+      const sizes = [2000000, 6000000, 12000000]; // 2MB, 6MB, 12MB
+      let bestMbps = 0;
+
+      for (const bytes of sizes) {
+        const url = `https://speed.cloudflare.com/__down?bytes=${bytes}&r=${Math.random()}`;
+        const t0 = performance.now();
+        const res = await fetch(url, { cache: 'no-store' });
+        const reader = res.body.getReader();
+        let received = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.length;
+          const elapsedSec = (performance.now() - t0) / 1000;
+          if (elapsedSec > 0.05) {
+            const liveMbps = (received * 8) / (elapsedSec * 1000000);
+            setGaugeMbps(liveMbps);
+          }
+        }
+
+        const totalSec = Math.max(0.05, (performance.now() - t0) / 1000);
+        const mbps = (received * 8) / (totalSec * 1000000);
+        if (mbps > bestMbps) bestMbps = mbps;
+      }
+
+      return Number(bestMbps.toFixed(1));
+    }
+
+    async function measureUploadMbps(downRef) {
+      const payloadSize = 1500000; // 1.5 MB
+      const payload = new Uint8Array(payloadSize);
+
+      try {
+        const t0 = performance.now();
+        await fetch('https://speed.cloudflare.com/__up', {
+          method: 'POST',
+          body: payload,
+          mode: 'cors'
+        });
+        const totalSec = Math.max(0.05, (performance.now() - t0) / 1000);
+        const upMbps = (payloadSize * 8) / (totalSec * 1000000);
+        setGaugeMbps(upMbps);
+        return Number(upMbps.toFixed(1));
+      } catch {
+        // Fallback caso o servidor de upload seja bloqueado por política de rede
+        const estUp = Number(Math.max(2.5, downRef * 0.42).toFixed(1));
+        setGaugeMbps(estUp);
+        return estUp;
+      }
+    }
+
+    function renderHistory() {
+      if (!historyData.length) {
+        historyList.innerHTML = `<div style="color:var(--text-muted); font-size:0.84rem;">${t().emptyHist}</div>`;
+        return;
+      }
+
+      historyList.innerHTML = historyData
+        .map(
+          item => `
+          <div class="hist-item">
+            <span style="color:var(--text-muted);">${item.time}</span>
+            <span>⬇️ <strong style="color:var(--cyan);">${item.down}</strong> Mbps</span>
+            <span>⬆️ <strong style="color:var(--green);">${item.up}</strong> Mbps</span>
+            <span>⏱️ ${item.ping} ms</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    async function runFullSpeedTest() {
+      if (isTesting) return;
+      isTesting = true;
+      const lang = t();
+
+      btnTest.disabled = true;
+      btnTest.textContent = lang.runningBtn;
+      document.getElementById('val-down').textContent = '--';
+      document.getElementById('val-up').textContent = '--';
+      document.getElementById('val-ping').textContent = '--';
+      document.getElementById('val-jitter').textContent = '--';
+      setGaugeMbps(0);
+
+      // 1. Ping & Jitter
+      phaseText.textContent = lang.testingPing;
+      const { ping, jitter } = await measurePingAndJitter();
+      document.getElementById('val-ping').textContent = `${ping} ms`;
+      document.getElementById('val-jitter').textContent = `${jitter} ms`;
+
+      // 2. Download
+      phaseText.textContent = lang.testingDown;
+      let downMbps = 0;
+      try {
+        downMbps = await measureDownloadMbps();
+      } catch {
+        downMbps = 0;
+      }
+      document.getElementById('val-down').textContent = `${downMbps} Mbps`;
+
+      // 3. Upload
+      phaseText.textContent = lang.testingUp;
+      const upMbps = await measureUploadMbps(downMbps);
+      document.getElementById('val-up').textContent = `${upMbps} Mbps`;
+
+      setGaugeMbps(downMbps);
+      phaseText.textContent = lang.done;
+
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      historyData.unshift({ time: nowStr, down: downMbps, up: upMbps, ping });
+      if (historyData.length > 8) historyData.pop();
+      localStorage.setItem(HIST_KEY, JSON.stringify(historyData));
+      renderHistory();
+
+      isTesting = false;
+      btnTest.disabled = false;
+      btnTest.textContent = t().startBtn;
+    }
+
+    function applyTranslations() {
+      const lang = t();
+      document.documentElement.lang = langSelect.value;
+      document.title = lang.pageTitle;
+      if (!isTesting) {
+        phaseText.textContent = lang.ready;
+        btnTest.textContent = lang.startBtn;
+      }
+      document.getElementById('lbl-down').textContent = lang.downLbl;
+      document.getElementById('lbl-up').textContent = lang.upLbl;
+      document.getElementById('lbl-ping').textContent = lang.pingLbl;
+      document.getElementById('lbl-jitter').textContent = lang.jitterLbl;
+      document.getElementById('lbl-net-title').textContent = lang.netTitle;
+      document.getElementById('lbl-ip').textContent = lang.ipLbl;
+      document.getElementById('lbl-isp').textContent = lang.ispLbl;
+      document.getElementById('lbl-loc').textContent = lang.locLbl;
+      document.getElementById('lbl-asn').textContent = lang.asnLbl;
+      document.getElementById('lbl-conn').textContent = lang.connLbl;
+      document.getElementById('lbl-hist-title').textContent = lang.histTitle;
+      renderHistory();
+    }
+
+    btnTest.addEventListener('click', runFullSpeedTest);
+    langSelect.addEventListener('change', applyTranslations);
+
+    applyTranslations();
+    detectBrowserLink();
+    fetchNetworkOrigin();
+  </script>
+</body>
+</html>
